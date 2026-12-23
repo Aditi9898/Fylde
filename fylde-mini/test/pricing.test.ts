@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { db, resetDb } from "../src/db";
-import { computeTotals, isPriceLockActive } from "../src/lib/pricing";
+import { computeTotals, isPriceLockActive, lastSinglePenDispatch } from "../src/lib/pricing";
+import type { Order } from "../src/types";
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date("2027-01-20T10:00:00Z");
@@ -43,5 +44,23 @@ describe("computeTotals", () => {
     );
     expect(t.vat).toBe("2.00");
     expect(t.total).toBe("16.99");
+  });
+});
+
+describe("price lock edge cases", () => {
+  it("uses the most recent single-pen dispatch, in any order", () => {
+    const order = (iso: string) =>
+      ({ dispatchedAt: new Date(iso), lines: [{ productId: 1 }] }) as Order;
+    const newest = order("2026-03-01T10:00:00Z");
+    const orders = [order("2026-01-01T10:00:00Z"), newest, order("2026-02-01T10:00:00Z")];
+    expect(lastSinglePenDispatch(orders, db.products)).toEqual(newest.dispatchedAt);
+  });
+
+  it("ends the price lock at exactly 25 x 24 hours", () => {
+    const sent = new Date("2026-01-01T10:00:00Z");
+    const after = (ms: number) => new Date(sent.getTime() + ms);
+    expect(isPriceLockActive(sent, after(25 * DAY - 1))).toBe(true);
+    expect(isPriceLockActive(sent, after(25 * DAY))).toBe(false);
+    expect(isPriceLockActive(sent, after(25 * DAY + 60_000))).toBe(false);
   });
 });
