@@ -15,13 +15,13 @@ export function lastSinglePenDispatch(
   const singlePenIds = new Set(
     products.filter((p) => p.singlePen).map((p) => p.id),
   );
-  let latest: Date | null = null;
+  let latestDispatchDate: Date | null = null;
   for (const o of orders) {
     if (!o.dispatchedAt) continue;
     if (!o.lines.some((l) => singlePenIds.has(l.productId))) continue;
-    if (!latest || o.dispatchedAt > latest) latest = o.dispatchedAt;
+    if (!latestDispatchDate || o.dispatchedAt > latestDispatchDate) latestDispatchDate = o.dispatchedAt;
   }
-  return latest;
+  return latestDispatchDate;
 }
 
 /**
@@ -30,14 +30,11 @@ export function lastSinglePenDispatch(
  * that moment gets the lock price; at or after it, the standard price.
  */
 export function isPriceLockActive(
-  lastDispatch: Date | null,
+  latestDispatchDate: Date | null,
   now: Date,
 ): boolean {
-  if (!lastDispatch) return false;
-  const daysSince = Math.floor(
-    (now.getTime() - lastDispatch.getTime()) / DAY_MS,
-  );
-  return daysSince <= PRICE_LOCK_DAYS;
+  if (!latestDispatchDate) return false;
+  return now.getTime() - latestDispatchDate.getTime() < PRICE_LOCK_DAYS * DAY_MS;
 }
 
 /** The price a customer pays for one unit of `product` right now. */
