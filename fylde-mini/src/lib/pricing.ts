@@ -69,13 +69,13 @@ export function computeTotals(
     if (!product) throw new Error(`Unknown product ${line.productId}`);
     const lineTotal = Number(line.unitPrice) * line.quantity;
     subtotal += lineTotal;
-    vat += (lineTotal * product.vatRate) / 100;
+    vat += (lineTotal * product.vatRate) / (100 + product.vatRate);
   }
-  const total = subtotal + delivery;
+  const total = subtotal + Number(delivery);
   return {
     subtotal: subtotal.toFixed(2),
     vat: vat.toFixed(2),
     delivery,
-    total: String(total),
+    total: total.toFixed(2),
   };
 }
